@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TextoBot — Tipos e Intenciones Textuales</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    :root {
+      --bg:       #0a0c14;
+      --surface:  #111422;
+      --panel:    #161b2e;
+      --border:   rgba(255,255,255,.07);
+      --accent1:  #e8c547;
+      --accent2:  #5e9fff;
+      --accent3:  #ff6b9d;
+      --accent4:  #4ecdc4;
+      --accent5:  #a78bfa;
+      --accent6:  #f97316;
+      --white:    #f0f4ff;
+      --muted:    #7a85a3;
+      --shadow:   0 24px 56px rgba(0,0,0,.55);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 10% 5%, rgba(94,159,255,.09), transparent),
+        radial-gradient(ellipse 50% 35% at 90% 10%, rgba(232,197,71,.07), transparent),
+        radial-gradient(ellipse 40% 50% at 50% 90%, rgba(78,205,196,.06), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Grain overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: .6;
+    }
+
+    .screen { display: none; position: relative; z-index: 1; }
+    .screen.active { display: flex; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      border: none; border-radius: 12px; padding: 12px 28px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+      transition: all .2s ease; font-family: 'DM Sans', sans-serif;
+      letter-spacing: .3px;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: var(--accent1); color: #0a0c14;
+      box-shadow: 0 8px 24px rgba(232,197,71,.3);
+    }
+    .btn-primary:hover { box-shadow: 0 12px 32px rgba(232,197,71,.45); }
+    .btn-ghost {
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,.1); color: var(--white); }
+    .btn-danger {
+      background: rgba(255,107,157,.1);
+      color: #ffb3cc;
+      border: 1px solid rgba(255,107,157,.2);
+    }
+
+    /* ══════════════════════════════════════
+       INTRO
+    ══════════════════════════════════════ */
+    #intro {
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 60px 24px 60px;
+      gap: 0;
+      text-align: center;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 48px;
+    }
+
+    .brand-eyebrow {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--accent1);
+      margin-bottom: 16px;
+    }
+
+    .brand-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(56px, 8vw, 96px);
+      line-height: .95;
+      letter-spacing: -2px;
+      color: var(--white);
+    }
+
+    .brand-name span {
+      color: var(--accent1);
+      font-style: italic;
+    }
+
+    .brand-desc {
+      margin-top: 20px;
+      max-width: 560px;
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-weight: 300;
+    }
+
+    .brand-stats {
+      display: flex;
+      gap: 32px;
+      margin-top: 28px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--accent1);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* World grid */
+    .world-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      width: min(1100px, 100%);
+    }
+
+    .world-card {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      cursor: pointer;
+      overflow: hidden;
+      text-align: left;
+      transition: all .28s ease;
+    }
+
+    .world-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--wc);
+      opacity: .7;
+    }
+
+    .world-card::after {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: var(--wc);
+      opacity: .06;
+      transition: all .4s ease;
+    }
+
+    .world-card:hover {
+      border-color: rgba(255,255,255,.14);
+      transform: translateY(-5px);
+      box-shadow: 0 20px 48px rgba(0,0,0,.5);
+    }
+
+    .world-card:hover::after {
+      opacity: .13;
+      transform: scale(1.4);
+    }
+
+    .wc-icon {
+      font-size: 36px;
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    .wc-tag {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--wc);
+      margin-bottom: 8px;
+    }
+
+    .wc-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      color: var(--white);
+      margin-bottom: 8px;
+    }
+
+    .wc-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .wc-levels {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .wc-levels span {
+      color: var(--wc);
+      font-weight: 700;
+    }
+
+    .w1 { --wc: #5e9fff; }
+    .w2 { --wc: #e8c547; }
+    .w3 { --wc: #ff6b9d; }
+    .w4 { --wc: #4ecdc4; }
+    .w5 { --wc: #a78bfa; }
+    .w6 { --wc: #f97316; }
+
+    /* ══════════════════════════════════════
+       LESSON
+    ══════════════════════════════════════ */
+    #lesson {
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      gap: 28px;
+      text-align: center;
+    }
+
+    .lesson-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lesson-tag {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent1);
+    }
+
+    .lesson-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.1;
+    }
+
+    .lesson-box {
+      width: min(860px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      text-align: left;
+    }
+
+    .lesson-intro {
+      font-size: 16px;
+      color: #c8d4ee;
+      line-height: 1.85;
+      margin-bottom: 24px;
+    }
+
+    .lesson-key {
+      background: rgba(232,197,71,.07);
+      border-left: 3px solid var(--accent1);
+      border-radius: 0 12px 12px 0;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: #f5e094;
+      line-height: 1.7;
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .concept-chip {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .concept-chip h4 {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent1);
+      margin-bottom: 6px;
+    }
+
+    .concept-chip p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ══════════════════════════════════════
+       GAME
+    ══════════════════════════════════════ */
+    #game {
+      min-height: 100vh;
+      flex-direction: column;
+      padding: 18px 20px;
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      gap: 16px;
+    }
+
+    .game-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .game-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .game-worldname {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent1);
+    }
+
+    .game-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.12);
+      transition: all .3s ease;
+    }
+
+    .dot.active { background: var(--accent1); }
+    .dot.done { background: rgba(232,197,71,.35); }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .timer-widget {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      min-width: 160px;
+    }
+
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+
+    .timer-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      color: var(--accent1);
+    }
+
+    .timer-rail {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.07);
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent4), var(--accent1), var(--accent3));
+      transition: width .95s linear;
+    }
+
+    /* Game layout */
+    .game-body {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 16px;
+      flex: 1;
+      align-items: start;
+    }
+
+    .gpanel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    .gpanel-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent4);
+      margin-bottom: 14px;
+    }
+
+    .mission-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .text-fragment {
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 14px;
+      padding: 22px;
+      font-family: 'DM Serif Display', serif;
+      font-size: 17px;
+      line-height: 1.85;
+      color: #e8edf8;
+      white-space: pre-wrap;
+      position: relative;
+      margin-bottom: 14px;
+    }
+
+    .text-fragment::before {
+      content: '"';
+      position: absolute;
+      top: 8px; left: 12px;
+      font-size: 48px;
+      color: rgba(232,197,71,.15);
+      font-family: 'DM Serif Display', serif;
+      line-height: 1;
+    }
+
+    .hint-strip {
+      background: rgba(94,159,255,.07);
+      border-left: 3px solid var(--accent2);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #a8c4f5;
+      line-height: 1.65;
+    }
+
+    /* Options */
+    .question-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .question-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent3);
+    }
+
+    .question-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .opt {
+      background: rgba(255,255,255,.04);
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all .18s ease;
+      text-align: left;
+    }
+
+    .opt:hover {
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.1);
+    }
+
+    .opt.selected {
+      border-color: var(--accent1);
+      background: rgba(232,197,71,.08);
+    }
+
+    .opt.correct {
+      border-color: var(--accent4);
+      background: rgba(78,205,196,.1);
+    }
+
+    .opt.wrong {
+      border-color: var(--accent3);
+      background: rgba(255,107,157,.1);
+    }
+
+    .opt-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .opt-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .info-strip {
+      margin-top: 14px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .info-strip-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent5);
+      margin-bottom: 5px;
+    }
+
+    .info-strip p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ══════════════════════════════════════
+       FEEDBACK OVERLAY
+    ══════════════════════════════════════ */
+    .feedback-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      backdrop-filter: blur(12px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .feedback-overlay.show { display: flex; }
+
+    .fb-card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 24px;
+      padding: 40px 36px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 40px 80px rgba(0,0,0,.7);
+      animation: popIn .3s cubic-bezier(.34,1.56,.64,1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(.85) translateY(20px); opacity: 0; }
+      to   { transform: scale(1) translateY(0);      opacity: 1; }
+    }
+
+    .fb-emoji { font-size: 56px; margin-bottom: 12px; display: block; }
+
+    .fb-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 30px;
+      margin-bottom: 12px;
+    }
+
+    .fb-msg {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.75;
+      margin-bottom: 24px;
+    }
+
+    .fb-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* CONFETTI */
+    .cp {
+      position: fixed;
+      border-radius: 3px;
+      z-index: 300;
+      animation: cffall linear forwards;
+      pointer-events: none;
+    }
+    @keyframes cffall {
+      to { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+    }
+
+    /* Floating decor */
+    .floaty {
+      position: fixed;
+      bottom: -60px;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatUp linear forwards;
+      opacity: .12;
+    }
+    @keyframes floatUp {
+      to { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .world-grid { grid-template-columns: 1fr 1fr; }
+      .game-body  { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .world-grid { grid-template-columns: 1fr; }
+      .brand-name { font-size: 44px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ INTRO ══ -->
+<section id="intro" class="screen active">
+  <div class="brand">
+    <p class="brand-eyebrow">Laboratorio de Lengua Castellana</p>
+    <h1 class="brand-name">Texto<span>Bot</span></h1>
+    <p class="brand-desc">
+      Explora las estructuras, intenciones y características de los principales tipos de texto. 
+      ¡Lee, analiza y demuestra tu comprensión jugando!
+    </p>
+    <div class="brand-stats">
+      <div class="stat"><div class="stat-num">6</div><div class="stat-label">Mundos</div></div>
+      <div class="stat"><div class="stat-num">5</div><div class="stat-label">Niveles</div></div>
+      <div class="stat"><div class="stat-num">100</div><div class="stat-label">Pts / acierto</div></div>
+    </div>
+  </div>
+
+  <div class="world-grid">
+    <article class="world-card w1" onclick="startWorld(1)">
+      <span class="wc-icon">📰</span>
+      <div class="wc-tag">Texto Informativo</div>
+      <div class="wc-name">El Reporter</div>
+      <div class="wc-desc">Descubre cómo los textos informativos transmiten datos, hechos y noticias de forma objetiva.</div>
+      <div class="wc-levels">⚡ <span>5</span> niveles · Noticias y artículos</div>
+    </article>
+    <article class="world-card w2" onclick="startWorld(2)">
+      <span class="wc-icon">📖</span>
+      <div class="wc-tag">Texto Narrativo</div>
+      <div class="wc-name">El Narrador</div>
+      <div class="wc-desc">Aprende los elementos clave de los textos narrativos: personajes, trama, conflicto y desenlace.</div>
+      <div class="wc-levels">⚡ <span>5</span> niveles · Cuentos y relatos</div>
+    </article>
+    <article class="world-card w3" onclick="startWorld(3)">
+      <span class="wc-icon">🗣️</span>
+      <div class="wc-tag">Texto Argumentativo</div>
+      <div class="wc-name">El Debatiente</div>
+      <div class="wc-desc">Identifica argumentos, posturas y evidencias en textos que buscan persuadir o convencer.</div>
+      <div class="wc-levels">⚡ <span>5</span> niveles · Opiniones y debates</div>
+    </article>
+    <article class="world-card w4" onclick="startWorld(4)">
+      <span class="wc-icon">📋</span>
+      <div class="wc-tag">Texto Instructivo</div>
+      <div class="wc-name">El Guía</div>
+      <div class="wc-desc">Reconoce la estructura de textos que indican cómo hacer algo paso a paso.</div>
+      <div class="wc-levels">⚡ <span>5</span> niveles · Recetas e instrucciones</div>
+    </article>
+    <article class="world-card w5" onclick="startWorld(5)">
+      <span class="wc-icon">🌟</span>
+      <div class="wc-tag">Texto Literario</div>
+      <div class="wc-name">El Poeta</div>
+      <div class="wc-desc">Explora el lenguaje figurado, la musicalidad y la intención estética de los textos literarios.</div>
+      <div class="wc-levels">⚡ <span>5</span> niveles · Poesía y literatura</div>
+    </article>
+    <article class="world-card w6" onclick="startWorld(6)">
+      <span class="wc-icon">💼</span>
+      <div class="wc-tag">Texto Expositivo</div>
+      <div class="wc-name">El Explicador</div>
+      <div class="wc-desc">Identifica cómo los textos expositivos explican, definen y desarrollan temas de forma ordenada.</div>
+      <div class="wc-levels">⚡ <span>5</span> niveles · Ensayos y exposiciones</div>
+    </article>
+  </div>
+</section>
+
+<!-- ══ LESSON ══ -->
+<section id="lesson" class="screen">
+  <div class="lesson-header">
+    <p class="lesson-tag">Lección previa</p>
+    <h2 class="lesson-title" id="lessonTitle">Título de la lección</h2>
+  </div>
+
+  <div class="lesson-box">
+    <p class="lesson-intro" id="lessonText"></p>
+    <div class="lesson-key" id="lessonKey"></div>
+    <div class="concept-grid" id="lessonConcepts"></div>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button class="btn btn-primary" onclick="startGame()">¡Comenzar reto! →</button>
+    <button class="btn btn-ghost" onclick="goHome()">← Volver</button>
+  </div>
+</section>
+
+<!-- ══ GAME ══ -->
+<section id="game" class="screen">
+  <div class="game-topbar">
+    <div class="game-meta">
+      <div class="game-worldname" id="worldLabel">Mundo</div>
+      <div class="game-progress-row">
+        <div class="progress-dots" id="progressDots"></div>
+        <span style="font-size:12px;color:var(--muted)" id="progressLabel">1 / 5</span>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="pill">⭐ <span id="scoreDisp">0</span></div>
+      <div class="pill" id="livesDisp">❤️❤️❤️</div>
+      <div class="timer-widget">
+        <div class="timer-top"><span>TIEMPO</span><span class="timer-num" id="timerTxt">30s</span></div>
+        <div class="timer-rail"><div class="timer-bar" id="timerBar"></div></div>
+      </div>
+      <button class="btn btn-ghost" onclick="goHome()">⌂ Inicio</button>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- Left: context + text -->
+    <div class="gpanel">
+      <div class="gpanel-label">Situación del nivel</div>
+      <p class="mission-text" id="missionTxt"></p>
+      <div class="text-fragment" id="fragmentTxt"></div>
+      <div class="hint-strip" id="hintTxt"></div>
+    </div>
+
+    <!-- Right: question + options -->
+    <div class="gpanel">
+      <div class="question-row">
+        <div class="question-label">Pregunta</div>
+      </div>
+      <div class="question-text" id="questionTxt"></div>
+
+      <div class="options-list" id="optsList"></div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="checkAnswer()">Responder ✔</button>
+        <button class="btn btn-danger" onclick="clearSel()">Limpiar</button>
+      </div>
+
+      <div class="info-strip">
+        <div class="info-strip-label">Recuerda</div>
+        <p id="rememberTxt">Lee con atención el fragmento antes de responder.</p>
+      </div>
+
+      <div class="info-strip" style="margin-top:10px">
+        <div class="info-strip-label">Objetivo del nivel</div>
+        <p id="goalTxt"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FEEDBACK ══ -->
+<div class="feedback-overlay" id="fbOverlay">
+  <div class="fb-card">
+    <span class="fb-emoji" id="fbEmoji">🎉</span>
+    <div class="fb-title" id="fbTitle">¡Correcto!</div>
+    <div class="fb-msg" id="fbMsg"></div>
+    <div class="fb-btns">
+      <button class="btn btn-primary" id="nextBtn" onclick="nextLevel()">Siguiente →</button>
+      <button class="btn btn-ghost" onclick="retryLevel()">Reintentar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════
+const MAX_LIVES = 3;
+const LEVEL_TIME = 30;
+
+let currentWorld = 1;
+let currentLevel = 0;
+let score = 0;
+let lives = MAX_LIVES;
+let selOpt = null;
+let timerInt = null;
+let timeLeft = LEVEL_TIME;
+let audioCtx = null;
+
+// ═══════════════════════════════════════════
+// WORLD DATA
+// ═══════════════════════════════════════════
+const WORLDS = {
+
+  // ══ MUNDO 1: Texto Informativo ══
+  1: {
+    name: 'El Reporter',
+    tag: 'Texto Informativo',
+    lesson: {
+      title: 'El Texto Informativo',
+      text: 'El texto informativo tiene como propósito principal transmitir datos, hechos y conocimientos de manera objetiva y verificable. Su estructura suele ser clara y directa: presenta un tema central, lo desarrolla con datos concretos y puede cerrarse con una conclusión. El autor no busca convencer ni crear emoción, sino informar con precisión.',
+      key: '🔑 Clave: El texto informativo responde a las preguntas: ¿qué?, ¿quién?, ¿cuándo?, ¿dónde? y ¿cómo?',
+      concepts: [
+        { title: 'Intención', desc: 'Informar sobre hechos y datos reales de manera objetiva.' },
+        { title: 'Estructura', desc: 'Titular, introducción, desarrollo y cierre o conclusión.' },
+        { title: 'Lenguaje', desc: 'Preciso, claro, sin adornos literarios ni opiniones personales.' },
+        { title: 'Ejemplos', desc: 'Noticias, artículos enciclopédicos, reportajes, informes.' }
+      ]
+    },
+    levels: [
+      {
+        mission: 'Lee este fragmento y determina su intención comunicativa.',
+        fragment: 'El volcán Nevado del Ruiz entró en actividad el 13 de noviembre de 1985. La erupción generó lahares que sepultaron la ciudad de Armero, en el departamento del Tolima, Colombia, causando la muerte de aproximadamente 23.000 personas.',
+        hint: 'Fíjate: ¿el texto da datos concretos, expresa emociones o da instrucciones?',
+        question: '¿Cuál es la intención principal de este texto?',
+        options: [
+          { title: 'Entretener con una historia ficticia', desc: 'Los textos narrativos de ficción inventan personajes y eventos.' },
+          { title: 'Informar sobre un hecho histórico real', desc: 'Presenta fechas, cifras y datos verificables de un evento real.' },
+          { title: 'Convencer de una opinión', desc: 'Un texto argumentativo daría una postura personal sobre el evento.' },
+          { title: 'Dar instrucciones de seguridad', desc: 'Un texto instructivo indicaría qué hacer ante un desastre, no datos históricos.' }
+        ],
+        correct: 1,
+        explanation: '¡Correcto! El texto informa con datos concretos (fecha, lugar, cifras) sobre un hecho histórico real sin emitir opiniones. Esa es la marca del texto informativo.',
+        remember: 'El texto informativo usa datos verificables y lenguaje objetivo.',
+        goal: 'Reconocer la intención informativa en un fragmento.'
+      },
+      {
+        mission: 'Identifica cuál es el elemento característico del texto informativo.',
+        fragment: '"Según el Ministerio de Salud, el 68% de los colombianos consume frutas y verduras menos de tres veces por semana, cifra que preocupa a los expertos en nutrición."',
+        hint: '¿Qué elemento hace que este texto sea informativo y no literario ni argumentativo?',
+        question: '¿Qué elemento hace que este sea un texto informativo?',
+        options: [
+          { title: 'Usa metáforas y lenguaje poético', desc: 'El lenguaje poético es propio de los textos literarios.' },
+          { title: 'Cita una fuente y da datos estadísticos', desc: '¡Sí! "Según el Ministerio" y "68%" son datos verificables con fuente.' },
+          { title: 'Narra la historia de un personaje', desc: 'No hay personajes ni trama, solo datos de salud.' },
+          { title: 'Da instrucciones para comer mejor', desc: 'No hay pasos ni mandatos; solo se informa un dato.' }
+        ],
+        correct: 1,
+        explanation: '¡Muy bien! Citar una fuente oficial y presentar porcentajes estadísticos son características del texto informativo. El autor no opina; presenta datos.',
+        remember: 'Fuentes + datos + objetividad = texto informativo.',
+        goal: 'Identificar los marcadores lingüísticos del texto informativo.'
+      },
+      {
+        mission: '¿Qué pregunta básica NO responde un texto informativo típico?',
+        fragment: 'Estructura de una noticia:\n• Titular: hecho principal\n• Lead (entrada): quién, qué, cuándo, dónde\n• Desarrollo: detalles del evento\n• Cierre: contexto o consecuencias',
+        hint: 'El texto informativo responde preguntas factuales. ¿Cuál de las opciones es de otro tipo?',
+        question: '¿Cuál pregunta NO es propia del texto informativo?',
+        options: [
+          { title: '¿Qué ocurrió?', desc: 'Es la pregunta central de cualquier noticia o texto informativo.' },
+          { title: '¿Cuándo y dónde?', desc: 'El tiempo y el lugar son datos esenciales del texto informativo.' },
+          { title: '¿Qué deberíamos sentir ante esto?', desc: '¡Correcto! Apelar a las emociones es función del texto literario o argumentativo, no del informativo.' },
+          { title: '¿Quiénes son los protagonistas del hecho?', desc: 'Identificar a los actores del evento es básico en el texto informativo.' }
+        ],
+        correct: 2,
+        explanation: '¡Exacto! El texto informativo responde qué, quién, cuándo, dónde y cómo. Preguntar qué debemos sentir pertenece al texto literario o argumentativo.',
+        remember: 'El texto informativo informa, no emociona ni ordena.',
+        goal: 'Distinguir los propósitos del texto informativo de otros tipos.'
+      },
+      {
+        mission: 'Detecta el elemento que NO pertenece a un texto informativo.',
+        fragment: 'Versión A: "La temperatura del planeta ha aumentado 1,1 °C desde la era preindustrial, según datos del IPCC de 2023."\n\nVersión B: "¡Este planeta agoniza y nosotros somos los asesinos! ¡Debemos actuar ya o todo estará perdido!"',
+        hint: '¿Cuál versión usa datos objetivos y cuál usa un tono emocional y persuasivo?',
+        question: '¿Cuál fragmento corresponde a un texto informativo?',
+        options: [
+          { title: 'La versión B', desc: 'El tono exaltado y los signos de exclamación indican un texto argumentativo o de opinión.' },
+          { title: 'La versión A', desc: '¡Correcto! Dato numérico preciso, fuente citada y tono neutro: texto informativo.' },
+          { title: 'Las dos son informativas', desc: 'La versión B tiene un tono claramente persuasivo y emotivo.' },
+          { title: 'Ninguna es informativa', desc: 'La versión A cumple todos los criterios del texto informativo.' }
+        ],
+        correct: 1,
+        explanation: '¡Perfecto! La versión A es informativa: tiene datos exactos, fuente y lenguaje neutro. La versión B es argumentativa: usa emotividad y exclamaciones para persuadir.',
+        remember: 'Si hay exclamaciones, opiniones o emociones exaltadas, no es informativo puro.',
+        goal: 'Contrastar un texto informativo con uno argumentativo.'
+      },
+      {
+        mission: 'Clasifica este texto dentro del subtipo correcto del texto informativo.',
+        fragment: '"Madrid, 5 de junio. — El Gobierno español anunció hoy medidas de emergencia ante la ola de calor que afecta a la región sur del país. Las temperaturas alcanzaron 44 °C en Sevilla, según la Agencia Estatal de Meteorología."',
+        hint: 'Fíjate en el formato: tiene lugar, fecha, datos recientes y fuente. ¿Qué tipo de texto informativo es?',
+        question: '¿Qué subtipo de texto informativo es este fragmento?',
+        options: [
+          { title: 'Artículo enciclopédico', desc: 'Una enciclopedia explica conceptos atemporales, no eventos de actualidad.' },
+          { title: 'Noticia periodística', desc: '¡Correcto! Tiene dateline (lugar y fecha), datos recientes y fuente. Es una noticia.' },
+          { title: 'Informe científico', desc: 'Un informe científico presenta metodología y resultados de investigación, no eventos de actualidad.' },
+          { title: 'Texto instructivo', desc: 'Un texto instructivo daría pasos para protegerse del calor, no informaría del hecho.' }
+        ],
+        correct: 1,
+        explanation: '¡Excelente! Dateline (Madrid, 5 de junio), hechos recientes y fuente oficial son marcas de la noticia periodística, el subtipo más común del texto informativo.',
+        remember: 'Noticia = hecho actual + fuente + dateline + lenguaje objetivo.',
+        goal: 'Distinguir subtipos dentro del texto informativo.'
+      }
+    ]
+  },
+
+  // ══ MUNDO 2: Texto Narrativo ══
+  2: {
+    name: 'El Narrador',
+    tag: 'Texto Narrativo',
+    lesson: {
+      title: 'El Texto Narrativo',
+      text: 'El texto narrativo cuenta una historia, real o inventada, con personajes que viven situaciones en un espacio y tiempo determinados. Tiene una estructura clásica: presentación (inicio), nudo (conflicto o problema) y desenlace (solución o final). El narrador puede ser interno (primera persona) o externo (tercera persona).',
+      key: '🔑 Clave: Todo texto narrativo tiene: narrador, personajes, ambiente, conflicto y desenlace.',
+      concepts: [
+        { title: 'Narrador', desc: 'Voz que cuenta la historia. Puede ser 1ª persona (yo) o 3ª persona (él/ella).' },
+        { title: 'Personajes', desc: 'Seres que protagonizan la historia. Protagonista, antagonista, secundarios.' },
+        { title: 'Estructura', desc: 'Presentación → Nudo (conflicto) → Desenlace.' },
+        { title: 'Intención', desc: 'Entretener, emocionar, reflexionar o transmitir valores.' }
+      ]
+    },
+    levels: [
+      {
+        mission: 'Identifica qué parte de la estructura narrativa es este fragmento.',
+        fragment: '"Había una vez una niña llamada Valentina que vivía en un pueblo rodeado de montañas nevadas. Le encantaba trepar árboles y buscar nidos de pájaros después de la escuela."',
+        hint: 'Este fragmento introduce a los personajes y el ambiente. ¿Qué parte de la estructura es?',
+        question: '¿Qué parte de la estructura narrativa corresponde a este fragmento?',
+        options: [
+          { title: 'Nudo', desc: 'El nudo presenta el problema o conflicto principal de la historia.' },
+          { title: 'Desenlace', desc: 'El desenlace resuelve el conflicto y cierra la historia.' },
+          { title: 'Presentación o inicio', desc: '¡Sí! Presenta a la protagonista, su entorno y sus hábitos. Es el inicio.' },
+          { title: 'Clímax', desc: 'El clímax es el momento de mayor tensión, dentro del nudo.' }
+        ],
+        correct: 2,
+        explanation: '¡Correcto! Esta es la presentación: introduce al personaje (Valentina), el lugar (pueblo con montañas) y su rutina. Aún no hay conflicto.',
+        remember: 'Presentación = personajes + ambiente + situación inicial (sin conflicto aún).',
+        goal: 'Identificar la presentación en la estructura narrativa.'
+      },
+      {
+        mission: 'Reconoce el tipo de narrador de este fragmento.',
+        fragment: '"Corrí tan rápido como pude, pero el perro me alcanzó antes de llegar a la esquina. Jadeaba y mi corazón golpeaba con fuerza. En ese momento comprendí que no debía haber tomado ese camino."',
+        hint: 'El narrador usa "corrí", "me", "mi corazón". ¿Quién cuenta la historia?',
+        question: '¿Qué tipo de narrador cuenta esta historia?',
+        options: [
+          { title: 'Narrador externo en tercera persona', desc: 'Un narrador en 3ª persona usaría: "él corrió", "su corazón".' },
+          { title: 'Narrador en primera persona (protagonista)', desc: '¡Correcto! "Corrí", "me alcanzó", "mi corazón": el protagonista narra su propia experiencia.' },
+          { title: 'Narrador omnisciente', desc: 'El narrador omnisciente lo sabe todo pero no participa como personaje.' },
+          { title: 'No tiene narrador', desc: 'Todos los textos narrativos tienen algún tipo de narrador.' }
+        ],
+        correct: 1,
+        explanation: '¡Muy bien! Las formas verbales "corrí", "me alcanzó" y el posesivo "mi" indican un narrador en primera persona que es también el protagonista de la historia.',
+        remember: '1ª persona: yo vivo la historia. 3ª persona: yo la observo desde afuera.',
+        goal: 'Reconocer el tipo de narrador según los pronombres y verbos usados.'
+      },
+      {
+        mission: 'Identifica el conflicto o nudo de esta historia.',
+        fragment: '"Todo iba bien en la granja de don Esteban hasta que una madrugada el río se desbordó y el agua comenzó a entrar a los establos. Los animales estaban asustados y la cosecha corría peligro."',
+        hint: '¿Qué problema cambia el rumbo de la historia y crea tensión?',
+        question: '¿Cuál es el conflicto o nudo de este fragmento?',
+        options: [
+          { title: 'Que don Esteban tiene una granja', desc: 'Eso es información de contexto, no el conflicto.' },
+          { title: 'Que los animales viven en establos', desc: 'Eso es parte del ambiente de la historia.' },
+          { title: 'Que el río se desbordó y amenaza la granja', desc: '¡Correcto! El desbordamiento del río es el problema central que genera tensión.' },
+          { title: 'Que don Esteban duerme de madrugada', desc: 'El momento en que ocurre no es el conflicto en sí.' }
+        ],
+        correct: 2,
+        explanation: '¡Perfecto! El nudo es el desbordamiento del río: pone en peligro los animales y la cosecha, generando el conflicto principal que la historia deberá resolver.',
+        remember: 'Nudo = el problema o conflicto que cambia la situación inicial.',
+        goal: 'Localizar el nudo o conflicto en un texto narrativo.'
+      },
+      {
+        mission: 'Clasifica al personaje según su rol en la historia.',
+        fragment: '"En el cuento, Marcos siempre buscaba la manera de ayudar a todos en su aldea. Sin embargo, el viejo Gruto se oponía a cada una de sus ideas y trataba de convencer a los aldeanos de que Marcos estaba equivocado."',
+        hint: '¿Quién impulsa la acción positiva y quién se opone a ella?',
+        question: '¿Qué rol cumple el personaje "Gruto" en la historia?',
+        options: [
+          { title: 'Protagonista', desc: 'El protagonista es quien impulsa la acción principal: Marcos.' },
+          { title: 'Antagonista', desc: '¡Correcto! Gruto se opone al protagonista y genera el conflicto.' },
+          { title: 'Narrador', desc: 'El narrador cuenta la historia; Gruto es un personaje dentro de ella.' },
+          { title: 'Personaje secundario sin importancia', desc: 'Gruto genera el conflicto, así que tiene un rol central: el de antagonista.' }
+        ],
+        correct: 1,
+        explanation: '¡Excelente! Gruto es el antagonista porque se opone activamente al protagonista Marcos y obstaculiza sus acciones.',
+        remember: 'Protagonista = impulsa la acción. Antagonista = se opone o genera el conflicto.',
+        goal: 'Identificar y clasificar los roles de los personajes narrativos.'
+      },
+      {
+        mission: 'Lee el fragmento y determina la intención del texto narrativo.',
+        fragment: '"La zorra estuvo todo el día intentando alcanzar los racimos de uvas. Al final, exhausta, se alejó diciendo: —De todos modos estaban verdes. Enseñanza: a veces despreciamos lo que no podemos conseguir."',
+        hint: '¿Solo entretiene esta historia o tiene también un mensaje o enseñanza?',
+        question: '¿Cuál es la intención principal de este texto narrativo?',
+        options: [
+          { title: 'Informar sobre el comportamiento de las zorras', desc: 'No hay datos biológicos ni científicos; es una fábula.' },
+          { title: 'Dar instrucciones para cultivar uvas', desc: 'No hay pasos ni indicaciones de proceso.' },
+          { title: 'Entretener y transmitir una enseñanza moral', desc: '¡Correcto! Es una fábula: entretiene con animales y deja una moraleja explícita.' },
+          { title: 'Argumentar sobre la alimentación de los animales', desc: 'No hay ninguna argumentación ni postura a defender.' }
+        ],
+        correct: 2,
+        explanation: '¡Brillante! Esta es una fábula, un subtipo narrativo que entretiene con personajes animales y termina con una moraleja o enseñanza explícita.',
+        remember: 'Fábula = narrativa + personajes animales + moraleja al final.',
+        goal: 'Reconocer la intención narrativa en la fábula como subtipo.'
+      }
+    ]
+  },
+
+  // ══ MUNDO 3: Texto Argumentativo ══
+  3: {
+    name: 'El Debatiente',
+    tag: 'Texto Argumentativo',
+    lesson: {
+      title: 'El Texto Argumentativo',
+      text: 'El texto argumentativo tiene como objetivo convencer o persuadir al lector de una postura o punto de vista. Presenta una tesis (la idea principal que se defiende), argumentos que la sustentan (razones, datos, ejemplos) y puede incluir una conclusión que refuerza la postura. El lenguaje es directo y suele incluir conectores como "porque", "por lo tanto", "en consecuencia".',
+      key: '🔑 Clave: Tesis + argumentos + conclusión. El autor siempre tiene una postura clara que defiende.',
+      concepts: [
+        { title: 'Tesis', desc: 'La postura o idea central que el autor quiere defender.' },
+        { title: 'Argumento', desc: 'Razón, dato o ejemplo que apoya la tesis.' },
+        { title: 'Contraargumento', desc: 'Idea opuesta que el autor puede mencionar para luego refutarla.' },
+        { title: 'Intención', desc: 'Convencer, persuadir o cambiar la opinión del lector.' }
+      ]
+    },
+    levels: [
+      {
+        mission: 'Lee este fragmento y localiza la tesis del texto.',
+        fragment: '"El uso del celular en las aulas escolares debe ser prohibido. Los estudiantes pierden concentración, se distraen fácilmente y el rendimiento académico disminuye cuando los dispositivos están presentes durante las clases."',
+        hint: '¿Cuál es la idea principal que el autor quiere defender?',
+        question: '¿Cuál es la tesis de este texto argumentativo?',
+        options: [
+          { title: 'El rendimiento académico ha disminuido', desc: 'Eso es un argumento que apoya la tesis, no la tesis en sí.' },
+          { title: 'El celular debe ser prohibido en las aulas', desc: '¡Correcto! Es la postura central que el autor defiende desde el inicio.' },
+          { title: 'Los estudiantes usan celulares en clase', desc: 'Eso es un hecho contextual, no la postura a defender.' },
+          { title: 'La tecnología es negativa para los jóvenes', desc: 'El texto habla solo del celular en el aula, no de toda la tecnología.' }
+        ],
+        correct: 1,
+        explanation: '¡Perfecto! La tesis es "el celular debe ser prohibido en las aulas". El autor la enuncia al inicio y luego presenta argumentos para sustentarla.',
+        remember: 'La tesis es la idea central que el autor defiende. Suele estar al inicio o al final.',
+        goal: 'Localizar la tesis en un texto argumentativo.'
+      },
+      {
+        mission: 'Identifica cuál de estos enunciados es un argumento (no una tesis).',
+        fragment: 'Tesis: "Se deberían reducir los plásticos de un solo uso."\n\n¿Cuál de las siguientes es una RAZÓN que apoya esa tesis?',
+        hint: 'Un argumento da una razón, dato o evidencia que justifica la tesis. La tesis ya está dada.',
+        question: '¿Cuál enunciado funciona como argumento para la tesis?',
+        options: [
+          { title: 'Los plásticos de un solo uso deberían eliminarse', desc: 'Esto repite la tesis con otras palabras, no la argumenta.' },
+          { title: 'Cada año, 8 millones de toneladas de plástico llegan al océano', desc: '¡Correcto! Es un dato concreto que justifica la necesidad de reducir plásticos.' },
+          { title: 'El plástico es un material muy versátil', desc: 'Esto favorece el plástico, sería un contraargumento, no un apoyo a la tesis.' },
+          { title: 'El mundo debería cambiar sus hábitos de consumo', desc: 'Es una afirmación vaga que no sustenta directamente la tesis con datos.' }
+        ],
+        correct: 1,
+        explanation: '¡Muy bien! Un dato estadístico concreto como "8 millones de toneladas" es un argumento sólido porque da evidencia verificable que justifica la tesis.',
+        remember: 'Argumento sólido = datos + ejemplos concretos + fuentes, no solo opiniones.',
+        goal: 'Distinguir la tesis del argumento en un texto argumentativo.'
+      },
+      {
+        mission: 'Reconoce un conector argumentativo en el texto.',
+        fragment: '"La alimentación balanceada es fundamental para el desarrollo infantil. Por lo tanto, los colegios deberían ofrecer menús nutritivos en sus comedores, ya que muchos niños no reciben una dieta adecuada en casa."',
+        hint: '¿Qué palabra o expresión conecta una causa con su consecuencia en este texto?',
+        question: '¿Qué conector argumentativo aparece en el texto?',
+        options: [
+          { title: '"Fundamental"', desc: 'Es un adjetivo que califica la importancia, no un conector lógico.' },
+          { title: '"Por lo tanto"', desc: '¡Correcto! "Por lo tanto" conecta una premisa con su conclusión lógica.' },
+          { title: '"Muchos niños"', desc: 'Es un sujeto de la oración, no un conector argumentativo.' },
+          { title: '"En casa"', desc: 'Es un complemento de lugar, no un conector que relacione causas y consecuencias.' }
+        ],
+        correct: 1,
+        explanation: '¡Exacto! "Por lo tanto" es un conector de consecuencia: indica que lo que sigue es la conclusión lógica de lo anterior. Es muy frecuente en los textos argumentativos.',
+        remember: 'Conectores argumentativos: "porque", "por lo tanto", "en consecuencia", "sin embargo", "además".',
+        goal: 'Identificar conectores argumentativos y su función lógica.'
+      },
+      {
+        mission: 'Identifica si este texto argumenta a favor o en contra.',
+        fragment: '"Si bien es cierto que las redes sociales permiten la comunicación global, también generan dependencia, desinformación y problemas de salud mental en los jóvenes. Por estas razones, su uso debe regularse en menores de 14 años."',
+        hint: '¿La conclusión del autor es positiva o negativa hacia las redes sociales?',
+        question: '¿Cuál es la postura del autor frente a las redes sociales?',
+        options: [
+          { title: 'A favor: cree que las redes sociales son muy beneficiosas', desc: 'El autor menciona un beneficio pero para luego refutarlo con problemas.' },
+          { title: 'Neutral: no tiene ninguna postura', desc: 'El texto termina con una conclusión clara sobre regulación: no es neutral.' },
+          { title: 'En contra: cree que deben regularse para menores', desc: '¡Correcto! La conclusión "su uso debe regularse" revela la postura crítica del autor.' },
+          { title: 'Indiferente: no le importa el tema', desc: 'El autor expresa una postura directa al final del texto.' }
+        ],
+        correct: 2,
+        explanation: '¡Brillante! El autor reconoce un beneficio de las redes (comunicación global) pero lo supera con argumentos negativos y concluye pidiendo regulación. Esa es su tesis.',
+        remember: 'El autor puede mencionar el punto contrario para luego refutarlo. La conclusión revela su postura real.',
+        goal: 'Inferir la postura del autor en un texto argumentativo.'
+      },
+      {
+        mission: 'Diferencia un texto argumentativo de uno informativo.',
+        fragment: 'Texto A: "El 40% de los alimentos producidos en el mundo se desperdicia, según la FAO. Esto equivale a 1.300 millones de toneladas anuales."\n\nTexto B: "El desperdicio de alimentos es inaceptable en un mundo donde millones pasan hambre. Todos debemos actuar de forma responsable y exigir cambios a los gobiernos."',
+        hint: '¿Cuál texto da datos y cuál expresa una postura y llama a la acción?',
+        question: '¿Cuál es el texto argumentativo?',
+        options: [
+          { title: 'Texto A', desc: 'El texto A da datos estadísticos con fuente: es informativo.' },
+          { title: 'Texto B', desc: '¡Correcto! B expresa juicio de valor ("inaceptable"), apela a la acción y tiene postura: es argumentativo.' },
+          { title: 'Los dos son argumentativos', desc: 'El texto A no tiene postura ni apela a cambiar opiniones.' },
+          { title: 'Los dos son informativos', desc: 'El texto B usa lenguaje valorativo y llamados a la acción, no es informativo.' }
+        ],
+        correct: 1,
+        explanation: '¡Excelente análisis! "Inaceptable" es un juicio de valor; "todos debemos actuar" es un llamado a la acción. Esas son marcas claras del texto argumentativo frente al informativo.',
+        remember: 'Juicios de valor + llamados a la acción + postura clara = texto argumentativo.',
+        goal: 'Contrastar el texto argumentativo con el texto informativo.'
+      }
+    ]
+  },
+
+  // ══ MUNDO 4: Texto Instructivo ══
+  4: {
+    name: 'El Guía',
+    tag: 'Texto Instructivo',
+    lesson: {
+      title: 'El Texto Instructivo',
+      text: 'El texto instructivo indica cómo realizar una acción o proceso de forma ordenada. Su objetivo es guiar al lector paso a paso para lograr un resultado concreto. Usa lenguaje imperativo ("mezcla", "agrega", "corta"), enumera pasos en orden y suele incluir una lista de materiales o ingredientes. Es directo, claro y secuencial.',
+      key: '🔑 Clave: Verbos en imperativo + pasos numerados + materiales = texto instructivo.',
+      concepts: [
+        { title: 'Intención', desc: 'Guiar al lector para que realice una acción o proceso.' },
+        { title: 'Verbos en imperativo', desc: '"Agrega", "mezcla", "corta", "presiona". Indican acciones directas.' },
+        { title: 'Estructura', desc: 'Título + materiales/ingredientes + pasos numerados en orden.' },
+        { title: 'Ejemplos', desc: 'Recetas, manuales de instrucciones, tutoriales, reglamentos.' }
+      ]
+    },
+    levels: [
+      {
+        mission: 'Identifica si este fragmento es instructivo o de otro tipo.',
+        fragment: '"Para preparar limonada: 1. Exprime tres limones y recolecta el jugo. 2. Agrega dos cucharadas de azúcar y mezcla bien. 3. Vierte agua fría y agrega hielos al gusto."',
+        hint: '¿El texto da pasos numerados con verbos de acción directa?',
+        question: '¿A qué tipo de texto pertenece este fragmento?',
+        options: [
+          { title: 'Texto narrativo', desc: 'El texto narrativo cuenta una historia con personajes y conflicto.' },
+          { title: 'Texto instructivo', desc: '¡Sí! Tiene pasos numerados y verbos en imperativo: "exprime", "agrega", "mezcla".' },
+          { title: 'Texto argumentativo', desc: 'Un texto argumentativo defendería una postura, no daría pasos.' },
+          { title: 'Texto informativo', desc: 'Un texto informativo daría datos sobre la limonada, no instrucciones para hacerla.' }
+        ],
+        correct: 1,
+        explanation: '¡Correcto! Los pasos numerados y verbos en imperativo ("exprime", "agrega", "mezcla") son las marcas típicas del texto instructivo.',
+        remember: 'Texto instructivo = pasos en orden + verbos de acción (imperativo).',
+        goal: 'Reconocer el texto instructivo por su forma y verbos.'
+      },
+      {
+        mission: 'Identifica el modo verbal dominante en los textos instructivos.',
+        fragment: '"Instrucciones para instalar la aplicación:\n1. Abre la tienda de aplicaciones.\n2. Busca el nombre de la app.\n3. Presiona el botón de instalación.\n4. Espera y luego abre la aplicación."',
+        hint: '¿Los verbos indican una acción que el lector debe hacer? ¿En qué modo están?',
+        question: '¿En qué modo verbal están escritos los verbos de este texto?',
+        options: [
+          { title: 'Indicativo (describe lo que ocurre)', desc: 'El indicativo describe realidades: "abre la tienda" en indicativo sería "él abre la tienda".' },
+          { title: 'Imperativo (ordena o guía la acción)', desc: '¡Correcto! "Abre", "busca", "presiona", "espera" son imperativos que guían la acción del lector.' },
+          { title: 'Subjuntivo (expresa deseos)', desc: 'El subjuntivo expresa duda o deseo: "que abras", "ojalá busques".' },
+          { title: 'Infinitivo (forma verbal sin conjugar)', desc: 'El infinitivo sería: "abrir", "buscar", "presionar". Aquí los verbos sí están conjugados.' }
+        ],
+        correct: 1,
+        explanation: '¡Muy bien! El modo imperativo da órdenes o instrucciones directas al lector. Es la marca verbal más característica del texto instructivo.',
+        remember: 'Imperativo = acción directa para el lector: "haz", "mezcla", "corta", "abre".',
+        goal: 'Reconocer el modo verbal imperativo en textos instructivos.'
+      },
+      {
+        mission: 'Ordena mentalmente los pasos de este texto instructivo.',
+        fragment: '"Para hacer un avión de papel:\nA) Dobla el papel por la mitad a lo largo.\nB) Toma una hoja de papel tamaño carta.\nC) Dobla las esquinas superiores hacia el centro.\nD) Dobla los bordes laterales hacia abajo para formar las alas."',
+        hint: '¿Cuál debe ser el primer paso lógico antes de doblar?',
+        question: '¿Cuál debe ser el orden correcto de los pasos?',
+        options: [
+          { title: 'A → B → C → D', desc: 'No puedes doblar por la mitad antes de tener el papel.' },
+          { title: 'B → A → C → D', desc: '¡Correcto! Primero consigues el papel (B), luego doblas por la mitad (A), luego las esquinas (C) y las alas (D).' },
+          { title: 'C → D → A → B', desc: 'No puedes doblar las esquinas antes de tener el papel y doblarlo por la mitad.' },
+          { title: 'D → C → B → A', desc: 'El orden inverso no tiene sentido lógico.' }
+        ],
+        correct: 1,
+        explanation: '¡Excelente! B → A → C → D es el orden correcto. En los textos instructivos, la secuencia lógica es fundamental: cada paso depende del anterior.',
+        remember: 'El orden de los pasos en un texto instructivo no es arbitrario: cada paso prepara el siguiente.',
+        goal: 'Aplicar la secuencialidad como principio del texto instructivo.'
+      },
+      {
+        mission: 'Identifica una falla en el siguiente texto instructivo.',
+        fragment: '"Manual de primeros auxilios ante una quemadura leve:\n1. Pon agua fría sobre la zona afectada durante 10-20 minutos.\n2. No revientes las ampollas si las hay.\n3. El texto informativo usa datos verificables.\n4. Cubre con un apósito estéril sin apretar."',
+        hint: '¿Alguno de los pasos no pertenece a las instrucciones de primeros auxilios?',
+        question: '¿Cuál paso NO corresponde a un texto instructivo sobre quemaduras?',
+        options: [
+          { title: 'Paso 1: Agua fría 10-20 minutos', desc: 'Es una instrucción válida y correcta en primeros auxilios.' },
+          { title: 'Paso 2: No revientes las ampollas', desc: 'También es una instrucción médica pertinente.' },
+          { title: 'Paso 3: El texto informativo usa datos verificables', desc: '¡Correcto! Ese enunciado no es una instrucción de primeros auxilios; es una definición de otro tipo de texto.' },
+          { title: 'Paso 4: Cubre con apósito estéril', desc: 'Es una instrucción correcta y relevante.' }
+        ],
+        correct: 2,
+        explanation: '¡Brillante! El paso 3 es una definición de texto informativo que se infiltró en el manual. Un texto instructivo solo debe contener pasos de acción para el lector.',
+        remember: 'Cada paso de un instructivo debe ser una acción directa que el lector puede realizar.',
+        goal: 'Detectar elementos incoherentes en un texto instructivo.'
+      },
+      {
+        mission: 'Clasifica el subtipo de texto instructivo.',
+        fragment: '"Artículo 15 — Está prohibido el uso de dispositivos electrónicos durante los exámenes. El incumplimiento de esta norma implicará la anulación de la prueba y las sanciones disciplinarias correspondientes."',
+        hint: '¿Este texto da pasos para hacer algo o establece normas de comportamiento obligatorias?',
+        question: '¿Qué subtipo de texto instructivo es este?',
+        options: [
+          { title: 'Receta de cocina', desc: 'Una receta indica pasos para preparar alimentos.' },
+          { title: 'Tutorial técnico', desc: 'Un tutorial explica paso a paso cómo usar una herramienta o software.' },
+          { title: 'Reglamento o norma', desc: '¡Correcto! Establece reglas de conducta obligatorias con consecuencias. Es un reglamento.' },
+          { title: 'Manual de usuario', desc: 'Un manual de usuario explica cómo funciona un producto o dispositivo.' }
+        ],
+        correct: 2,
+        explanation: '¡Perfecto! Los reglamentos son textos instructivos que establecen normas y consecuencias para regular la conducta. Usan lenguaje imperativo o prohibitivo.',
+        remember: 'Reglamento = normas obligatorias + consecuencias por incumplimiento.',
+        goal: 'Clasificar subtipos del texto instructivo: receta, manual, reglamento, tutorial.'
+      }
+    ]
+  },
+
+  // ══ MUNDO 5: Texto Literario ══
+  5: {
+    name: 'El Poeta',
+    tag: 'Texto Literario',
+    lesson: {
+      title: 'El Texto Literario',
+      text: 'El texto literario tiene una intención estética: crear belleza, emoción o reflexión a través del lenguaje. No busca informar ni instruir, sino generar una experiencia sensible en el lector. Usa recursos como metáforas, comparaciones, rima, hipérboles y personificación. Incluye géneros como la poesía, el cuento, la novela y el teatro.',
+      key: '🔑 Clave: Lenguaje figurado + intención estética + emoción = texto literario.',
+      concepts: [
+        { title: 'Intención', desc: 'Crear belleza, emoción, reflexión o entretenimiento artístico.' },
+        { title: 'Lenguaje figurado', desc: 'Metáforas, comparaciones, personificación, hipérbole, rima.' },
+        { title: 'Géneros', desc: 'Lírico (poesía), narrativo (cuento, novela), dramático (teatro).' },
+        { title: 'Ficción vs. realidad', desc: 'Puede ser real o inventado; lo importante es la forma artística.' }
+      ]
+    },
+    levels: [
+      {
+        mission: 'Identifica el recurso literario usado en este fragmento.',
+        fragment: '"Las estrellas son los ojos de la noche\nque vigilan el sueño de los ríos\ny guardan los secretos del viento."',
+        hint: '¿La afirmación "las estrellas son los ojos de la noche" es literal o usa una imagen figurada?',
+        question: '¿Qué recurso literario aparece en "las estrellas son los ojos de la noche"?',
+        options: [
+          { title: 'Dato informativo', desc: 'Los textos informativos usan datos científicos, no imágenes poéticas.' },
+          { title: 'Metáfora', desc: '¡Correcto! Se identifica algo (estrellas) como algo diferente (ojos de la noche) sin usar "como".' },
+          { title: 'Comparación o símil', desc: 'La comparación usa "como": "las estrellas son como ojos". Aquí no hay "como".' },
+          { title: 'Hipérbole', desc: 'La hipérbole exagera: "te lo he dicho mil veces". Aquí es una imagen, no una exageración.' }
+        ],
+        correct: 1,
+        explanation: '¡Perfecto! "Las estrellas son los ojos de la noche" es una metáfora: identifica las estrellas con ojos sin decir "como". Es uno de los recursos más usados en poesía.',
+        remember: 'Metáfora = A es B (sin "como"). Símil = A es como B.',
+        goal: 'Reconocer la metáfora como recurso del texto literario.'
+      },
+      {
+        mission: 'Identifica la intención del texto literario.',
+        fragment: '"El viejo marinero miraba el horizonte con los ojos llenos de sal y tiempo. Cada arruga en su rostro era un viaje que el mar había tallado con paciencia."',
+        hint: '¿El texto da instrucciones, información o crea una imagen emotiva y bella?',
+        question: '¿Cuál es la intención principal de este fragmento?',
+        options: [
+          { title: 'Informar sobre la vida de los marineros', desc: 'Un texto informativo daría datos como edad, región o estadísticas, no imágenes poéticas.' },
+          { title: 'Dar instrucciones para navegar', desc: 'No hay ningún paso o indicación de cómo hacer algo.' },
+          { title: 'Crear una imagen poética y emocionalmente evocadora', desc: '¡Correcto! "Ojos llenos de sal y tiempo" y "el mar tallando arrugas" son imágenes literarias que buscan emocionar.' },
+          { title: 'Convencer de que ser marinero es peligroso', desc: 'No hay ninguna tesis ni argumentos para persuadir.' }
+        ],
+        correct: 2,
+        explanation: '¡Excelente! El texto crea imágenes visuales y emotivas ("ojos llenos de sal y tiempo") con intención estética. Eso es lo propio del texto literario.',
+        remember: 'El texto literario no informa ni instruye: crea belleza y emociona.',
+        goal: 'Identificar la intención estética del texto literario.'
+      },
+      {
+        mission: 'Reconoce el recurso de personificación.',
+        fragment: '"El viento susurró secretos entre las hojas,\ny el río cantó una canción olvidada\nque solo los árboles saben escuchar."',
+        hint: 'Se le atribuyen acciones humanas a elementos de la naturaleza. ¿Cómo se llama ese recurso?',
+        question: '¿Qué recurso literario se usa en "el viento susurró secretos"?',
+        options: [
+          { title: 'Metáfora', desc: 'La metáfora compara dos cosas identificándolas: "A es B".' },
+          { title: 'Personificación o prosopopeya', desc: '¡Correcto! Se le atribuyen acciones humanas (susurrar, cantar) a elementos de la naturaleza.' },
+          { title: 'Hipérbole', desc: 'La hipérbole exagera desproporcionadamente algo real.' },
+          { title: 'Rima', desc: 'La rima es la repetición de sonidos al final de los versos.' }
+        ],
+        correct: 1,
+        explanation: '¡Brillante! "El viento susurró" y "el río cantó" son personificaciones: se le asignan acciones propias de los humanos (susurrar, cantar) a elementos naturales.',
+        remember: 'Personificación = atribuir acciones o cualidades humanas a cosas o animales.',
+        goal: 'Identificar la personificación como recurso literario.'
+      },
+      {
+        mission: 'Clasifica el género literario de este fragmento.',
+        fragment: 'ESCENA III\n(La sala está oscura. Entran JULIO y CARMEN por la puerta izquierda.)\nJULIO: (susurrando) ¿Crees que todavía están aquí?\nCARMEN: No lo sé. Pero no podemos retroceder ahora.',
+        hint: 'El fragmento tiene acotaciones escénicas y diálogos con nombres de personajes. ¿A qué género pertenece?',
+        question: '¿A qué género literario pertenece este fragmento?',
+        options: [
+          { title: 'Poesía lírica', desc: 'La poesía usa versos y strofas, no acotaciones escénicas ni diálogos con nombres.' },
+          { title: 'Cuento o narrativa', desc: 'La narrativa usa un narrador que describe; aquí no hay narrador, solo diálogo y acotaciones.' },
+          { title: 'Teatro o dramaturgia', desc: '¡Correcto! Las acotaciones (texto entre paréntesis) y el formato de diálogo son propios del texto dramático o teatral.' },
+          { title: 'Ensayo literario', desc: 'El ensayo expone ideas y reflexiones de manera argumentativa, no dramática.' }
+        ],
+        correct: 2,
+        explanation: '¡Perfecto! Las acotaciones escénicas entre paréntesis y el formato de diálogo con nombres en mayúscula son marcas inequívocas del texto dramático o teatral.',
+        remember: 'Teatro = acotaciones escénicas + diálogos + personajes con nombre en mayúscula.',
+        goal: 'Clasificar los géneros literarios: lírico, narrativo y dramático.'
+      },
+      {
+        mission: 'Diferencia lenguaje literal de lenguaje figurado.',
+        fragment: 'Texto A: "La temperatura en Bogotá hoy fue de 14 °C con lluvias moderadas en la tarde."\n\nTexto B: "Bogotá lloró toda la tarde con sus nubes grises cargadas de melancolía."',
+        hint: '¿Cuál texto describe el clima con datos exactos y cuál usa imágenes emotivas?',
+        question: '¿Cuál texto usa lenguaje literario o figurado?',
+        options: [
+          { title: 'Texto A', desc: 'El texto A usa lenguaje literal con datos objetivos: temperatura, tipo de lluvia.' },
+          { title: 'Texto B', desc: '¡Correcto! "Bogotá lloró" (personificación) y "nubes cargadas de melancolía" son imágenes literarias.' },
+          { title: 'Los dos usan lenguaje figurado', desc: 'El texto A es informativo y usa lenguaje literal, no figurado.' },
+          { title: 'Los dos son literales', desc: 'El texto B claramente usa personificación y lenguaje emotivo, no literal.' }
+        ],
+        correct: 1,
+        explanation: '¡Brillante! "Bogotá lloró" es una personificación y "melancolía" atribuye un estado emocional a las nubes. Ese lenguaje figurado es marca del texto literario.',
+        remember: 'Lenguaje literal = lo que dice es exactamente lo que significa. Lenguaje figurado = dice una cosa para significar otra.',
+        goal: 'Contrastar lenguaje literal con lenguaje figurado literario.'
+      }
+    ]
+  },
+
+  // ══ MUNDO 6: Texto Expositivo ══
+  6: {
+    name: 'El Explicador',
+    tag: 'Texto Expositivo',
+    lesson: {
+      title: 'El Texto Expositivo',
+      text: 'El texto expositivo explica o desarrolla un tema de forma ordenada y objetiva, con el fin de que el lector lo comprenda. A diferencia del texto argumentativo, no defiende una postura; desarrolla ideas y conceptos. Su estructura incluye una introducción (presenta el tema), un desarrollo (explica con ejemplos y definiciones) y una conclusión (cierra el tema).',
+      key: '🔑 Clave: Explicar y desarrollar un tema de forma objetiva, sin defender una postura personal.',
+      concepts: [
+        { title: 'Intención', desc: 'Explicar, definir y desarrollar un tema para que el lector lo comprenda.' },
+        { title: 'Estructura', desc: 'Introducción + desarrollo (con ejemplos y definiciones) + conclusión.' },
+        { title: 'Lenguaje', desc: 'Claro, objetivo, con definiciones y ejemplos. Sin opiniones ni imperativos.' },
+        { title: 'Ejemplos', desc: 'Artículos de enciclopedia, ensayos expositivos, textos académicos.' }
+      ]
+    },
+    levels: [
+      {
+        mission: 'Lee este fragmento e identifica si es expositivo.',
+        fragment: '"La fotosíntesis es el proceso mediante el cual las plantas convierten la luz solar en energía química. Durante este proceso, absorben dióxido de carbono y liberan oxígeno como subproducto, lo cual resulta fundamental para la vida en la Tierra."',
+        hint: '¿El texto defiende una postura, da instrucciones o explica cómo funciona algo?',
+        question: '¿Por qué este texto es expositivo y no argumentativo?',
+        options: [
+          { title: 'Porque da instrucciones con verbos en imperativo', desc: 'No hay ningún imperativo; el texto no dice qué debe hacer el lector.' },
+          { title: 'Porque defiende la importancia de las plantas', desc: 'El texto explica un proceso, no argumenta una postura sobre las plantas.' },
+          { title: 'Porque explica un proceso de forma objetiva sin defender una tesis personal', desc: '¡Correcto! Define, explica y describe sin emitir opiniones ni defender posturas.' },
+          { title: 'Porque cuenta la historia de una planta', desc: 'No hay personajes, narrador ni trama: no es narrativo.' }
+        ],
+        correct: 2,
+        explanation: '¡Perfecto! El texto define (fotosíntesis), explica el proceso y menciona su importancia sin defender ninguna tesis personal. Eso es el texto expositivo.',
+        remember: 'El texto expositivo explica SIN opinar. El argumentativo explica Y defiende una postura.',
+        goal: 'Reconocer la intención expositiva frente a otras intenciones.'
+      },
+      {
+        mission: 'Identifica qué parte de la estructura expositiva es este párrafo.',
+        fragment: '"A lo largo de este texto hemos analizado los principales tipos de energía renovable: solar, eólica e hidráulica. Estas fuentes representan alternativas sostenibles a los combustibles fósiles y su desarrollo es clave para el futuro energético global."',
+        hint: '¿Este párrafo abre el tema, lo desarrolla o lo cierra y recapitula?',
+        question: '¿A qué parte de la estructura corresponde este párrafo?',
+        options: [
+          { title: 'Introducción', desc: 'La introducción presenta el tema que se va a desarrollar, no lo resume.' },
+          { title: 'Desarrollo', desc: 'El desarrollo profundiza en el tema con ejemplos y explicaciones.' },
+          { title: 'Conclusión', desc: '¡Correcto! Recapitula los puntos tratados ("hemos analizado") y cierra el tema.' },
+          { title: 'Tesis', desc: 'La tesis es propia de los textos argumentativos.' }
+        ],
+        correct: 2,
+        explanation: '¡Excelente! "A lo largo de este texto hemos analizado" es una frase de recapitulación típica de la conclusión expositiva. Cierra y sintetiza lo desarrollado.',
+        remember: 'Conclusión expositiva = recapitula + cierra el tema sin agregar información nueva.',
+        goal: 'Identificar las partes de la estructura del texto expositivo.'
+      },
+      {
+        mission: 'Diferencia el texto expositivo del texto argumentativo.',
+        fragment: 'Texto A: "El cambio climático es causado principalmente por la emisión de gases de efecto invernadero como el CO₂, el metano y el óxido nitroso. Estos gases atrapan el calor solar en la atmósfera, elevando la temperatura global."\n\nTexto B: "El cambio climático es el mayor desafío de nuestra época y los gobiernos tienen la obligación moral de actuar de inmediato para reducir las emisiones."',
+        hint: '¿Cuál texto explica causas y cuál exige acción y emite un juicio de valor?',
+        question: '¿Cuál de los dos textos es expositivo?',
+        options: [
+          { title: 'Texto A', desc: '¡Correcto! El texto A explica causas y mecanismos del cambio climático de forma objetiva.' },
+          { title: 'Texto B', desc: 'El texto B emite juicios de valor ("mayor desafío", "obligación moral") y exige acción: es argumentativo.' },
+          { title: 'Los dos son expositivos', desc: 'El texto B tiene postura clara y llamado a la acción: no es expositivo.' },
+          { title: 'Los dos son argumentativos', desc: 'El texto A no defiende ninguna postura: solo explica causas y efectos.' }
+        ],
+        correct: 0,
+        explanation: '¡Muy bien! El texto A explica causas y mecanismos sin emitir juicios. El texto B usa "obligación moral" y "actuar de inmediato": son marcas argumentativas.',
+        remember: 'Expositivo = explica sin opinar. Argumentativo = opina y defiende una postura.',
+        goal: 'Contrastar el texto expositivo con el argumentativo.'
+      },
+      {
+        mission: 'Reconoce un marcador discursivo expositivo.',
+        fragment: '"La célula es la unidad básica de vida. En primer lugar, se clasifican en procariotas (sin núcleo definido) y eucariotas (con núcleo). Por otro lado, según su origen pueden ser animales o vegetales. Finalmente, todas comparten la membrana plasmática como estructura fundamental."',
+        hint: '¿Qué palabras organizan la explicación en partes o etapas?',
+        question: '¿Cuáles son los marcadores discursivos que organizan este texto expositivo?',
+        options: [
+          { title: '"La célula" y "la membrana"', desc: 'Esos son sustantivos del tema, no marcadores discursivos.' },
+          { title: '"En primer lugar", "por otro lado" y "finalmente"', desc: '¡Correcto! Son conectores de organización que estructuran la exposición en partes.' },
+          { title: '"Sin núcleo" y "con núcleo"', desc: 'Son características que diferencian tipos de células, no marcadores organizadores del texto.' },
+          { title: '"Animales" y "vegetales"', desc: 'Son clasificaciones, no conectores que organicen la estructura del texto.' }
+        ],
+        correct: 1,
+        explanation: '¡Brillante! "En primer lugar", "por otro lado" y "finalmente" son marcadores de organización textual. Estructuran la exposición en partes claras y ordenadas.',
+        remember: 'Marcadores expositivos: "en primer lugar", "además", "por otro lado", "finalmente", "en conclusión".',
+        goal: 'Identificar los marcadores discursivos del texto expositivo.'
+      },
+      {
+        mission: 'Elige cuál es el texto expositivo completo y bien estructurado.',
+        fragment: 'Texto A: "El ecosistema es un sistema formado por seres vivos y el entorno físico donde se relacionan. Incluye componentes bióticos (plantas, animales, microorganismos) y abióticos (agua, suelo, temperatura). Estas interacciones permiten el flujo de energía y el ciclo de nutrientes."\n\nTexto B: "¡Los ecosistemas están en peligro! La humanidad destruye la naturaleza sin consecuencias y ya es hora de que todos hagamos algo."',
+        hint: '¿Cuál texto explica qué es un ecosistema y cuál expresa alarma y pide acción?',
+        question: '¿Cuál es el texto expositivo?',
+        options: [
+          { title: 'Texto B', desc: 'El texto B usa exclamaciones y llama a la acción: es argumentativo o de opinión.' },
+          { title: 'Texto A', desc: '¡Correcto! Define (ecosistema), clasifica sus componentes y explica sus funciones de forma objetiva.' },
+          { title: 'Los dos son expositivos', desc: 'El texto B tiene un tono alarmista y llama a la acción: no es expositivo.' },
+          { title: 'Ninguno es expositivo', desc: 'El texto A cumple perfectamente los criterios del texto expositivo.' }
+        ],
+        correct: 1,
+        explanation: '¡Excelente! El texto A define, clasifica y explica sin emitir opiniones: es un texto expositivo bien estructurado. El texto B es argumentativo con tono emotivo.',
+        remember: 'Un texto expositivo puede tener opinión implícita, pero nunca la expresa ni la defiende directamente.',
+        goal: 'Evaluar si un texto cumple los criterios del texto expositivo.'
+      }
+    ]
+  }
+
+}; // END WORLDS
+
+// ═══════════════════════════════════════════
+// AUDIO
+// ═══════════════════════════════════════════
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function tone(f, d, t = 'sine', v = 0.15) {
+  try {
+    const ctx = getCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(v, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
+    o.start(); o.stop(ctx.currentTime + d);
+  } catch(e) {}
+}
+function sndStart()   { tone(440,.1); setTimeout(()=>tone(550,.1),110); setTimeout(()=>tone(660,.18),220); }
+function sndSelect()  { tone(520,.08,'sine',.1); }
+function sndCorrect() { tone(660,.12); setTimeout(()=>tone(880,.2),130); }
+function sndWrong()   { tone(200,.25,'sawtooth',.12); }
+function sndAlert()   { tone(440,.08,'square',.08); setTimeout(()=>tone(440,.08,'square',.08),180); }
+
+// ═══════════════════════════════════════════
+// DOM HELPERS
+// ═══════════════════════════════════════════
+const $ = id => document.getElementById(id);
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════
+function startTimer() {
+  timeLeft = LEVEL_TIME;
+  updateTimerUI();
+  timerInt = setInterval(() => {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 6 && timeLeft > 0) sndAlert();
+    if (timeLeft <= 0) {
+      clearTimer();
+      lives--;
+      renderLives();
+      sndWrong();
+      if (lives <= 0) {
+        showFB(false, '⏰ Tiempo agotado', 'Sin tiempo ni vidas. ¡Vuelve al inicio y lo intentas de nuevo!');
+        setTimeout(() => { resetState(); showScreen('intro'); hideFB(); }, 2600);
+      } else {
+        showFB(false, '⏰ ¡Se acabó el tiempo!', `El tiempo se agotó. Vidas restantes: ${lives}. ¡Sé más rápido!`);
+      }
+    }
+  }, 1000);
+}
+function clearTimer() { clearInterval(timerInt); timerInt = null; }
+function updateTimerUI() {
+  $('timerTxt').textContent = timeLeft + 's';
+  $('timerBar').style.width = (timeLeft / LEVEL_TIME * 100) + '%';
+}
+
+// ═══════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════
+function resetState() {
+  score = 0; lives = MAX_LIVES; currentLevel = 0; selOpt = null;
+}
+function goHome() { clearTimer(); hideFB(); showScreen('intro'); }
+function renderLives() {
+  $('livesDisp').textContent = '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
+}
+function renderDots(total, current) {
+  const container = $('progressDots');
+  container.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < current ? ' done' : '') + (i === current ? ' active' : '');
+    container.appendChild(d);
+  }
+  $('progressLabel').textContent = `${current + 1} / ${total}`;
+}
+
+function startWorld(wId) {
+  currentWorld = wId; currentLevel = 0; score = 0; lives = MAX_LIVES; selOpt = null;
+  const L = WORLDS[wId].lesson;
+  $('lessonTitle').textContent = L.title;
+  $('lessonText').textContent = L.text;
+  $('lessonKey').textContent = L.key;
+  $('lessonConcepts').innerHTML = L.concepts.map(c =>
+    `<div class="concept-chip"><h4>${c.title}</h4><p>${c.desc}</p></div>`
+  ).join('');
+  showScreen('lesson');
+}
+
+function startGame() {
+  showScreen('game');
+  sndStart();
+  loadLevel();
+}
+
+function loadLevel() {
+  clearTimer();
+  const W = WORLDS[currentWorld];
+  const lv = W.levels[currentLevel];
+  selOpt = null;
+
+  $('worldLabel').textContent = `${W.tag} · ${W.name}`;
+  renderDots(W.levels.length, currentLevel);
+  $('scoreDisp').textContent = score;
+  renderLives();
+
+  $('missionTxt').textContent = lv.mission;
+  $('fragmentTxt').textContent = lv.fragment;
+  $('hintTxt').textContent = '💡 ' + lv.hint;
+  $('questionTxt').textContent = lv.question;
+  $('rememberTxt').textContent = lv.remember;
+  $('goalTxt').textContent = lv.goal;
+
+  $('optsList').innerHTML = '';
+  lv.options.forEach((opt, i) => {
+    const el = document.createElement('div');
+    el.className = 'opt';
+    el.innerHTML = `<div class="opt-title">${opt.title}</div><div class="opt-desc">${opt.desc}</div>`;
+    el.onclick = () => selectOpt(i);
+    $('optsList').appendChild(el);
+  });
+
+  startTimer();
+}
+
+function selectOpt(i) {
+  selOpt = i; sndSelect();
+  document.querySelectorAll('.opt').forEach((el, idx) =>
+    el.classList.toggle('selected', idx === i)
+  );
+}
+
+function clearSel() {
+  selOpt = null;
+  document.querySelectorAll('.opt').forEach(el =>
+    el.classList.remove('selected', 'correct', 'wrong')
+  );
+}
+
+function checkAnswer() {
+  const lv = WORLDS[currentWorld].levels[currentLevel];
+  if (selOpt === null) {
+    showFB(false, '🤔 Elige una opción', 'Selecciona una respuesta para continuar.');
+    return;
+  }
+  clearTimer();
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach((el, i) => {
+    el.classList.remove('correct', 'wrong');
+    if (i === lv.correct) el.classList.add('correct');
+    if (i === selOpt && i !== lv.correct) el.classList.add('wrong');
+  });
+
+  const isLast = currentLevel === WORLDS[currentWorld].levels.length - 1;
+
+  if (selOpt === lv.correct) {
+    score += 100;
+    $('scoreDisp').textContent = score;
+    sndCorrect(); spawnConfetti();
+    showFB(true,
+      isLast ? '🏆 ¡Mundo completado!' : '✅ ¡Correcto!',
+      lv.explanation + (isLast ? ' ¡Has dominado este tipo de texto!' : ''),
+      isLast
+    );
+  } else {
+    lives--; renderLives(); sndWrong();
+    if (lives <= 0) {
+      showFB(false, '💔 Sin vidas', lv.explanation + ' Vuelve al inicio e inténtalo de nuevo.');
+      setTimeout(() => { resetState(); showScreen('intro'); hideFB(); }, 2700);
+    } else {
+      showFB(false, '❌ Incorrecto', lv.explanation + ` Vidas restantes: ${lives}.`);
+    }
+  }
+}
+
+function nextLevel() {
+  hideFB(); currentLevel++;
+  if (currentLevel >= WORLDS[currentWorld].levels.length) {
+    clearTimer(); showScreen('intro'); return;
+  }
+  loadLevel();
+}
+function retryLevel() { hideFB(); loadLevel(); }
+
+function showFB(ok, title, msg, worldEnd = false) {
+  $('fbOverlay').classList.add('show');
+  $('fbEmoji').textContent = ok ? (worldEnd ? '🏆' : '✅') : '📘';
+  $('fbTitle').textContent = title;
+  $('fbMsg').textContent = msg;
+  const nb = $('nextBtn');
+  if (ok && worldEnd) {
+    nb.textContent = '🏠 Ir al inicio';
+    nb.onclick = () => { hideFB(); clearTimer(); showScreen('intro'); };
+  } else {
+    nb.textContent = ok ? 'Siguiente →' : 'Reintentar';
+    nb.onclick = ok ? nextLevel : retryLevel;
+  }
+}
+function hideFB() {
+  $('fbOverlay').classList.remove('show');
+  $('nextBtn').onclick = nextLevel;
+}
+
+// ═══════════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════════
+function spawnConfetti() {
+  const cols = ['#e8c547','#5e9fff','#ff6b9d','#4ecdc4','#a78bfa','#f97316','#ffffff'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('div');
+    p.className = 'cp';
+    p.style.cssText = `
+      left:${Math.random()*100}vw; top:-16px;
+      background:${cols[Math.floor(Math.random()*cols.length)]};
+      width:${5+Math.random()*8}px; height:${5+Math.random()*8}px;
+      animation-duration:${1.1+Math.random()*1.1}s;
+    `;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 2400);
+  }
+}
+
+// ═══════════════════════════════════════════
+// FLOATING DECORATION
+// ═══════════════════════════════════════════
+(function floaties() {
+  const syms = ['📰','📖','🗣️','📋','🌟','💼','✏️','🔍','💬','📝','🖊️','📚'];
+  setInterval(() => {
+    const el = document.createElement('div');
+    el.className = 'floaty';
+    el.textContent = syms[Math.floor(Math.random() * syms.length)];
+    el.style.cssText = `left:${Math.random()*96}vw; font-size:${16+Math.random()*22}px; animation-duration:${12+Math.random()*10}s;`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 23000);
+  }, 1200);
+})();
+
+renderLives();
+updateTimerUI();
+</script>
+</body>
+</html>
